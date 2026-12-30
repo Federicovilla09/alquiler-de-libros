@@ -2,16 +2,24 @@ name: Mantener activa la base de datos
 
 on:
   schedule:
-    - cron: '0 12 * * *'   # todos los días, a las 12:00 UTC (9:00 en Argentina)
-  workflow_dispatch:        # también se puede correr a mano
+    - cron: '17 */6 * * *'   # cada 6 horas
+  workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
       - name: Consultar el catálogo
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
-          curl --fail --silent --show-error \
-            "${{ secrets.SUPABASE_URL }}/rest/v1/catalog_books?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_KEY }}"
+          for i in $(seq 1 10); do
+            curl --fail --silent --show-error \
+              --output /dev/null \
+              --write-out "Consulta $i: HTTP %{http_code}\n" \
+              "$SUPABASE_URL/rest/v1/catalog_books?select=id&limit=10" \
+              -H "apikey: $SUPABASE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_KEY"
+            sleep 5
+          done
